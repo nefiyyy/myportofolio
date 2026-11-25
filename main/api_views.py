@@ -7,13 +7,13 @@ from rest_framework.decorators import (
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from main.models import Experience, Certification
+from main.models import Experience, Certification, Project
 from main.permissions import IsPortfolioOwnerOrReadOnly, IsPortfolioOwnerOrEditorOrReadOnly
-from main.serializers import ExperienceSerializer, CertificationSerializer
+from main.serializers import ExperienceSerializer, CertificationSerializer, ProjectSerializer
 
 
 @api_view(["GET", "HEAD", "POST"])
-@authentication_classes([SessionAuthentication])
+
 @permission_classes([IsPortfolioOwnerOrReadOnly])
 def experience_list(request):
     if request.method in ("GET", "HEAD"):
@@ -33,7 +33,7 @@ def experience_list(request):
 
 
 @api_view(["GET", "HEAD", "PUT", "PATCH", "DELETE"])
-@authentication_classes([SessionAuthentication])
+
 @permission_classes([IsPortfolioOwnerOrReadOnly])
 def experience_detail(request, experience_id):
     experience = get_object_or_404(
@@ -57,7 +57,7 @@ def experience_detail(request, experience_id):
 
 
 @api_view(["POST"])
-@authentication_classes([SessionAuthentication])
+
 @permission_classes([IsAuthenticated])
 def experience_star(request, experience_id):
     experience = get_object_or_404(Experience, pk=experience_id)
@@ -69,7 +69,7 @@ def experience_star(request, experience_id):
     return Response(serializer.data)
 
 @api_view(["GET", "HEAD", "POST"])
-@authentication_classes([SessionAuthentication])
+
 @permission_classes([IsPortfolioOwnerOrEditorOrReadOnly])
 def certification_list(request):
     if request.method in ("GET", "HEAD"):
@@ -87,7 +87,7 @@ def certification_list(request):
 
 
 @api_view(["GET", "HEAD", "PUT", "PATCH", "DELETE"])
-@authentication_classes([SessionAuthentication])
+
 @permission_classes([IsPortfolioOwnerOrEditorOrReadOnly])
 def certification_detail(request, certification_id):
     certification = get_object_or_404(
@@ -111,7 +111,7 @@ def certification_detail(request, certification_id):
 
 
 @api_view(["POST"])
-@authentication_classes([SessionAuthentication])
+
 @permission_classes([IsAuthenticated])
 def certification_star(request, certification_id):
     certification = get_object_or_404(Certification, pk=certification_id)
@@ -121,3 +121,23 @@ def certification_star(request, certification_id):
         certification.starred_by.add(request.user)
     serializer = CertificationSerializer(certification, context={"request": request})
     return Response(serializer.data)
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def api_logout(request):
+    if request.auth is not None:
+        request.auth.delete()
+    return Response(status=status.HTTP_204_NO_CONTENT)
+
+@api_view(["GET", "HEAD", "POST"])
+@permission_classes([IsPortfolioOwnerOrReadOnly])
+def project_list(request):
+    if request.method in ("GET", "HEAD"):
+        projects = Project.objects.order_by("title")
+        serializer = ProjectSerializer(projects, many=True)
+        return Response(serializer.data)
+
+    serializer = ProjectSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+    return Response(serializer.data, status=status.HTTP_201_CREATED)
